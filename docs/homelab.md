@@ -38,6 +38,23 @@ users under *My files*, so for daily use a normal account is more pleasant.
 An existing password account is not taken over by an SSO login with the same name.
 If authentik is down, shares, WebDAV and the local `admin` keep working.
 
+## Moving from Nextcloud
+
+`import-nextcloud` from [deploy/](../deploy) creates the users and copies their files. Run it on the Docker host that
+runs both Nextcloud and this app:
+
+```bash
+./import-nextcloud                          # shows the plan, changes nothing
+./import-nextcloud --go --as admin=martin   # imports, "admin" becomes "martin"
+```
+
+- Names must match the user names in authentik, because imported accounts sign in through SSO. Rename with `--as`.
+- Quotas and modification times come along. Passwords, trash, old versions, shares, group folders, calendars and
+  contacts do not.
+- Nextcloud is only read and keeps working. Run the import again right before you switch it off: only new and newer
+  files are copied, and accounts that already exist are left as they are.
+- The copy needs as much free space as the files take. Do not point both apps at the same folder.
+
 ## Cloudflare tunnel
 
 Add a public hostname such as `share.example.com` with the service `http://<docker-host>:8086`.
