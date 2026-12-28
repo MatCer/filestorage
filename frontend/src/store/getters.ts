@@ -6,6 +6,7 @@ import { url } from "@/utils/index.ts";
 import { globalVars, previewViews, tools } from "@/utils/constants.ts";
 import { hasToolAccess, toolIdFromPath } from "@/utils/toolAccess.js";
 import { getFileExtension } from '@/utils/files.js';
+import { isSpreadsheet } from '@/utils/spreadsheet.ts';
 import { getTypeInfo, isHtmlMimeType, isRichTextPreviewMimeType } from "@/utils/mimetype.js";
 import { formatTimestamp, fromNow } from "@/utils/moment.ts";
 import { getNestedProperty, getObjectProperty } from '@/utils/object.js';
@@ -475,6 +476,7 @@ export const getters = {
       if ('content' in state.req) return 'editor';
       if (state.req.type.startsWith('application/epub')) return 'epubViewer';
       if (state.req.type.startsWith('application/vnd.openxmlformats-officedocument.wordprocessingml.document')) return 'docViewer';
+      if (isSpreadsheet(reqName)) return 'docViewer';
       return 'preview';
     }
     return 'listingView';

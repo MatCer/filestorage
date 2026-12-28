@@ -232,6 +232,7 @@ export interface MessageParams {
   "files.lastModified": "suffix";
   "files.duration": "suffix";
   "files.lonely": never;
+  "files.sheetTruncated": never;
   "files.multipleSelectionEnabled": never;
   "files.sortByLastModified": never;
   "files.sortByName": never;
@@ -734,6 +735,8 @@ export interface MessageParams {
   "sidebar.dividerNamePlaceholder": never;
   "sidebar.updateIsAvailable": never;
   "sidebar.fileActions": never;
+  "sidebar.sharedWithYou": never;
+  "sidebar.sharedBy": "owner";
   "sidebar.switchMode": never;
   "sidebar.customizeLinks": never;
   "sidebar.customizeLinksDescription": never;
