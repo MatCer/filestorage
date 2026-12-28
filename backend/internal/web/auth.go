@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -492,23 +493,38 @@ func AuthenticateShareRequest(w http.ResponseWriter, r *http.Request, l share.Sh
 		logger.Debugf("share auth failed: hash=%s reason=missing_password", l.Hash)
 		return http.StatusUnauthorized, nil
 	}
+	ip, lockKey := GetRemoteIP(r), sharePasswordLockKey(l.Hash)
+	if !settings.Config.Http.DisableRateLimit && isAuthLockout(ip, lockKey) {
+		if w != nil {
+			w.Header().Set("Retry-After", strconv.Itoa(authLockoutRetryAfterSecs()))
+		}
+		return http.StatusTooManyRequests, nil
+	}
 	password, err := url.QueryUnescape(password)
 	if err != nil {
 		return http.StatusUnauthorized, nil
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(l.PasswordHash), []byte(password)); err != nil {
 		if libError.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+			recordAuthFailure(ip, lockKey)
 			logger.Debugf("share auth failed: hash=%s reason=wrong_password", l.Hash)
 			return http.StatusUnauthorized, nil
 		}
 		return http.StatusUnauthorized, err
 	}
+	clearAuthLockout(ip, lockKey)
 	if w != nil {
 		if cookieErr := SetShareUISessionCookie(w, r, l.Hash); cookieErr != nil {
 			logger.Debugf("share session cookie: hash=%s err=%v", l.Hash, cookieErr)
 		}
 	}
 	return http.StatusOK, nil
+}
+
+// sharePasswordLockKey takes the username slot of the login lockout. "/" is not
+// valid in a username, so it cannot collide with an account.
+func sharePasswordLockKey(hash string) string {
+	return "share/" + hash
 }
 
 const sessionCookieName = "filebrowser_quantum_jwt"

@@ -566,6 +566,7 @@ func setupUrls() {
 		Config.Http.BaseURL = "/" + baseurl + "/"
 	}
 	Config.Http.ExternalUrl = normalizeServiceRootURL(Config.Http.ExternalUrl, Config.Http.BaseURL)
+	Config.Http.PublicUrl = normalizeServiceRootURL(Config.Http.PublicUrl, Config.Http.BaseURL)
 	Config.Http.InternalUrl = normalizeServiceRootURL(Config.Http.InternalUrl, Config.Http.BaseURL)
 	Config.Integrations.OnlyOffice.Url = strings.Trim(Config.Integrations.OnlyOffice.Url, "/")
 	Config.Integrations.OnlyOffice.InternalUrl = strings.Trim(Config.Integrations.OnlyOffice.InternalUrl, "/")

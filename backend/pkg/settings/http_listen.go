@@ -22,6 +22,12 @@ func ValidateHttpConfig(h Http) error {
 	if h.Socket != "" && (h.TLSCert != "" || h.TLSKey != "") {
 		return fmt.Errorf("http.socket cannot be used with tlsCert or tlsKey")
 	}
+	if h.PublicPort < 0 || h.PublicPort > 65535 {
+		return fmt.Errorf("http.publicPort %d is not a valid port", h.PublicPort)
+	}
+	if h.PublicPort != 0 && h.PublicPort == h.Port && h.Socket == "" {
+		return fmt.Errorf("http.publicPort must differ from http.port")
+	}
 	for _, entry := range h.TrustedProxies {
 		entry = strings.TrimSpace(entry)
 		if entry == "" {

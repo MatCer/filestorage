@@ -295,6 +295,9 @@ http:
   baseURL: "/"                            # base URL for the server, the subpath that the server is running on.
   externalUrl: ""                         # used by share links if set (eg. http://mydomain.com)
   internalUrl: ""                         # used by integrations if set, this is the base domain that an integration service will use to communicate with filebrowser (eg. http://localhost:8080)
+  publicPort: 0                           # extra port that serves only public shares and never accepts a login, safe to expose through a tunnel (default: 0 = disabled)
+  publicListen: ""                        # address for publicPort to listen on (default: 0.0.0.0)
+  publicUrl: ""                           # external URL of publicPort, used in links of shares that anonymous visitors can open (eg. https://share.mydomain.com)
   disableWebDAV: false                    # disable webdav support (default: false)
   trustProxyHeaders: false                # honor X-Forwarded-* and X-Real-IP from a reverse proxy (default: false)
   trustedProxies:                         # IPs/CIDRs of trusted proxies; forwarded client headers are only honored when the socket peer matches one of these (default: empty = forwarded headers ignored)

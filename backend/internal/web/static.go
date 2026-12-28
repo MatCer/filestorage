@@ -291,6 +291,11 @@ func handleWithStaticData(w http.ResponseWriter, r *http.Request, d *requestCont
 		"devMode":            settings.Env.IsDevMode,
 	}
 
+	externalURL := settings.Config.Http.ExternalUrl
+	if isPublicListener(r) {
+		externalURL = settings.Config.Http.PublicUrl
+	}
+
 	// only include constant values that don't change during a users session
 	data["globalVars"] = map[string]interface{}{
 		"name":                   settings.Config.Frontend.Name,
@@ -308,7 +313,7 @@ func handleWithStaticData(w http.ResponseWriter, r *http.Request, d *requestCont
 		"noAuth":                 settings.Config.Auth.Methods.NoAuth,
 		"enableThumbs":           !settings.Config.Server.DisablePreviews,
 		"externalLinks":          externalLinks,
-		"externalUrl":            strings.TrimSuffix(settings.Config.Http.ExternalUrl, "/"),
+		"externalUrl":            strings.TrimSuffix(externalURL, "/"),
 		"onlyOfficeUrl":          onlyOfficeUrlForSPA(),
 		"oidcAvailable":          settings.Config.Auth.Methods.OidcAuth.Enabled,
 		"jwtAvailable":           settings.Config.Auth.Methods.JwtAuth.Enabled,

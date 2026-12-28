@@ -66,8 +66,8 @@ func prepForFrontendOne(link *Share, viewer *users.User, r *http.Request, public
 	out.SingleFileShare = snap.IsSingleFileShare()
 	out.Disabled = snap.IsDisabled()
 	if r != nil && publicHost != "" {
-		out.DownloadURL = PublicShareURL(publicHost, publicScheme, out.Hash, true, out.HasPassword)
-		out.ShareURL = PublicShareURL(publicHost, publicScheme, out.Hash, false, out.HasPassword)
+		out.DownloadURL = snap.PublicURL(publicHost, publicScheme, true)
+		out.ShareURL = snap.PublicURL(publicHost, publicScheme, false)
 	}
 	return &out
 }
@@ -90,7 +90,20 @@ func publicBaseURLPrefix(host, scheme string) string {
 
 // PublicShareURL builds share/download URLs using pre-resolved host and scheme (see web/proxy.go).
 func PublicShareURL(host, scheme, hash string, isDirectDownload bool, hasPassword bool) string {
+	return shareURL(publicBaseURLPrefix(host, scheme), hash, isDirectDownload, hasPassword)
+}
+
+// PublicURL links to http.publicUrl when that listener can open the share. It
+// treats every visitor as anonymous, so shares that need a login keep the main URL.
+func (s *Share) PublicURL(host, scheme string, isDirectDownload bool) string {
 	prefix := publicBaseURLPrefix(host, scheme)
+	if root := settings.Config.Http.PublicUrl; root != "" && !s.DisableAnonymous && len(s.AllowedUsernames) == 0 {
+		prefix = root + settings.Config.Http.BaseURL
+	}
+	return shareURL(prefix, PresentedHash(s), isDirectDownload, s.HasPassword())
+}
+
+func shareURL(prefix, hash string, isDirectDownload, hasPassword bool) string {
 	if isDirectDownload && hasPassword {
 		return fmt.Sprintf("%spublic/share/%s?download=true", prefix, hash)
 	}

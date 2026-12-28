@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gtsteffaniak/filebrowser/backend/internal/database/share"
 	"github.com/gtsteffaniak/filebrowser/backend/pkg/settings"
 )
 
@@ -75,15 +74,13 @@ func shareURLParams(r *http.Request) (host, scheme string) {
 
 // requestPageFullURL builds the canonical page URL from the request (or http.externalUrl when set).
 func requestPageFullURL(r *http.Request) string {
-	if settings.Config.Http.ExternalUrl != "" {
-		return strings.TrimSuffix(settings.Config.Http.ExternalUrl, "/") + r.URL.Path
+	root := settings.Config.Http.ExternalUrl
+	if isPublicListener(r) {
+		root = settings.Config.Http.PublicUrl
+	}
+	if root != "" {
+		return strings.TrimSuffix(root, "/") + r.URL.Path
 	}
 	host, scheme := shareURLParams(r)
 	return fmt.Sprintf("%s://%s%s", scheme, host, r.URL.Path)
-}
-
-// ShareURLFromRequest builds a public share or direct-download URL from the request and server config.
-func ShareURLFromRequest(r *http.Request, hash string, isDirectDownload bool, hasPassword bool) string {
-	host, scheme := shareURLParams(r)
-	return share.PublicShareURL(host, scheme, hash, isDirectDownload, hasPassword)
 }
