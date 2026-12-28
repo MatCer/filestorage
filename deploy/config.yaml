@@ -1,0 +1,48 @@
+# All options: https://filebrowserquantum.com and frontend/public/config.generated.yaml
+http:
+  port: 80
+  externalUrl: ${FILES_URL}
+  publicPort: 8081
+  publicUrl: ${SHARE_URL}
+  trustProxyHeaders: true
+  trustedProxies: ["${TRUSTED_PROXY}"]
+server:
+  cacheDir: /data/cache
+  cacheDirMaxSizeMB: 2048
+  database: { path: /data/database.sqlite }
+  sources:
+    - path: /files/users
+      name: My files
+      config:
+        defaultEnabled: true
+        createUserDir: true # every user gets /files/users/<username>
+        defaultPermissions: { view: true, download: true, create: true, modify: true, delete: true }
+    - path: /files/shared
+      name: Shared
+      config:
+        defaultEnabled: true
+        defaultPermissions: { view: true, download: true, create: true, modify: true, delete: true }
+auth:
+  tokenExpirationHours: 168
+  methods:
+    password:
+      enabled: true
+      minLength: 10
+      signup: false
+      adminUsername: admin
+      adminPassword: ${ADMIN_PASSWORD}
+    oidc:
+      enabled: true
+      issuerUrl: ${OIDC_ISSUER_URL}
+      scopes: openid email profile
+      adminGroup: files-admins
+frontend:
+  name: Files
+  oidcLoginButtonText: authentik
+  styling: { lightBackground: "#ffffff" }
+userDefaults:
+  listing: { viewMode: list, singleClick: true }
+  sidebar: { hideFileActions: true, disableQuickToggles: true }
+  ui: { darkMode: auto }
+  fileLoading: { uploadChunkSizeMb: 50 } # Cloudflare rejects request bodies over 100 MB
+  account: { permissions: { share: true, api: true } }
