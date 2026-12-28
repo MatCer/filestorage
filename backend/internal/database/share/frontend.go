@@ -94,7 +94,7 @@ func PublicShareURL(host, scheme, hash string, isDirectDownload bool, hasPasswor
 }
 
 func (s *Share) OpensForAnonymous() bool {
-	return !s.DisableAnonymous && len(s.AllowedUsernames) == 0
+	return !s.DisableAnonymous && !s.PerUserDownloadLimit && len(s.AllowedUsernames) == 0
 }
 
 func (s *Share) PublicURL(host, scheme string, isDirectDownload bool) string {

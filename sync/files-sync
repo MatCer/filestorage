@@ -4,6 +4,7 @@ set -euo pipefail
 
 RCLONE=${RCLONE:-rclone}
 REMOTE=filestorage
+MARKER=.files-sync
 PAIRS=${XDG_CONFIG_HOME:-$HOME/.config}/files-sync/pairs
 
 usage() {
@@ -43,6 +44,24 @@ setup() {
   echo "Saved. Next: files-sync add ~/Documents \"My files/Documents\""
 }
 
+keep_server_versions() {
+  local folder=$1 remote=$2 lists file
+  lists=$(mktemp -d)
+  echo "Comparing files that exist on both sides..."
+  "$RCLONE" check "$folder" "$REMOTE:$remote" --download --one-way \
+    --differ "$lists/differ" --error "$lists/error" 2>/dev/null || true
+  if [ ! -f "$lists/differ" ] || [ -s "$lists/error" ]; then
+    rm -rf "$lists"
+    die "could not compare the folders, nothing was changed"
+  fi
+  while IFS= read -r file <&4; do
+    "$RCLONE" copyto "$REMOTE:$remote/$file" "$folder/$file.server"
+    "$RCLONE" copyto --ignore-times "$folder/$file" "$REMOTE:$remote/$file"
+    echo "Different on both sides, server version kept as $file.server"
+  done 4<"$lists/differ"
+  rm -rf "$lists"
+}
+
 add() {
   local folder remote=${2:?remote folder missing}
   mkdir -p "${1:?local folder missing}"
@@ -50,7 +69,9 @@ add() {
   remote=${remote#/}
   if pairs | cut -f1 | grep -Fxq -- "$folder"; then die "$folder is already paired"; fi
   "$RCLONE" mkdir "$REMOTE:$remote"
-  bisync "$folder" "$remote" --resync --resync-mode newer
+  keep_server_versions "$folder" "$remote"
+  echo "files-sync uses this file to check that both folders are really there." >"$folder/$MARKER"
+  bisync "$folder" "$remote" --resync --resync-mode path1
   mkdir -p "$(dirname "$PAIRS")"
   printf '%s\t%s\n' "$folder" "$remote" >>"$PAIRS"
 }
@@ -67,7 +88,7 @@ sync_all() {
   [ -s "$PAIRS" ] || die "no pairs yet, run: files-sync add <local> <remote>"
   while IFS=$'\t' read -r folder remote <&3; do
     echo "== $folder <-> $remote"
-    bisync "$folder" "$remote" || failed=1
+    bisync "$folder" "$remote" --check-access --check-filename "$MARKER" || failed=1
   done 3<"$PAIRS"
   return "$failed"
 }

@@ -87,7 +87,7 @@
           class="row-action"
           aria-haspopup="menu"
           :aria-label="`${$t('editor.md.moreOptions')}: ${name}`"
-          @click.stop.prevent="onRightClick"
+          @click.stop.prevent="openRowMenu"
         >
           <i class="material-symbols" aria-hidden="true">more_horiz</i>
         </button>
@@ -531,9 +531,17 @@ export default {
         mutations.addSelected(this.index);
       }
     },
-    openShare() {
+    selectOnly() {
       mutations.resetSelected();
       mutations.addSelected(this.index);
+    },
+    /** @param {MouseEvent} event */
+    openRowMenu(event) {
+      if (!this.isSelected) this.selectOnly();
+      this.onRightClick(event);
+    },
+    openShare() {
+      this.selectOnly();
       mutations.showPrompt({ name: "share", props: { item: state.req.items[this.index] } });
     },
     async observeViewport() {

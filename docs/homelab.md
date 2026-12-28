@@ -78,8 +78,10 @@ files-sync add ~/Documents "My files/Documents"
 files-sync                # sync all pairs, both directions
 ```
 
-If a file changed on both sides, the newer one wins and the older one is kept as `name.conflict1`.
-If more than half of a folder disappeared, rclone stops instead of deleting the rest.
+`add` merges the two folders. Where they hold different versions of a file, yours stays and the server's is
+saved next to it as `name.server`. Later, if a file changed on both sides, the newer one wins and the older one
+is kept as `name.conflict1`. If more than half of a folder disappeared, or the hidden `.files-sync` file is
+missing on one side, rclone stops and deletes nothing.
 
 **Phone.** Connect the VPN, then use any WebDAV app with `https://files.example.com/dav/My%20files/`.
 On Android, FolderSync and Round Sync can sync chosen folders on demand.

@@ -380,6 +380,9 @@ func withOrWithoutUserHelper(fn handleFunc) handleFunc {
 
 		if isShareRequest {
 			if haveSnap {
+				if isAnonymousOnly(r) && !snap.OpensForAnonymous() {
+					return http.StatusForbidden, fmt.Errorf("share is not available to anonymous users")
+				}
 				data.Share = snap
 				data.ShareValid = true
 			} else {

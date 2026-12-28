@@ -136,28 +136,41 @@ func TestPublicListenerIgnoresEveryLoginCredential(t *testing.T) {
 	}
 }
 
-func TestPublicListenerRefusesUserRestrictedShares(t *testing.T) {
-	sourceRoot, sourceName, owner, admin := setupOwnerPermsShareTest(t)
-	settings.Config.Http.BaseURL = "/"
-	createListenerShare(t, sourceRoot, sourceName, owner.ID, func(s *share.Share) {
-		s.AllowedUsernames = []string{admin.Username}
-	})
-	private, public := newHandlers()
-	token := testSessionToken(t, admin, 0)
-	path := "/public/api/resources?path=/&hash=" + publicListenerShareHash
-
-	for name, tc := range map[string]struct {
-		handler http.Handler
-		want    int
-	}{
-		"private": {private, http.StatusOK},
-		"public":  {public, http.StatusForbidden},
+func TestPublicListenerRefusesSharesThatNeedALogin(t *testing.T) {
+	for name, edit := range map[string]func(*share.Share){
+		"named users":              func(s *share.Share) { s.AllowedUsernames = []string{"share_perms_admin"} },
+		"signed-in users":          func(s *share.Share) { s.DisableAnonymous = true },
+		"per-user download limits": func(s *share.Share) { s.PerUserDownloadLimit = true },
 	} {
-		r := httptest.NewRequest(http.MethodGet, path, http.NoBody)
-		r.AddCookie(&http.Cookie{Name: sessionCookieName, Value: token})
-		if w := serve(tc.handler, r); w.Code != tc.want {
-			t.Errorf("%s listener = %d, want %d: %s", name, w.Code, tc.want, w.Body)
-		}
+		t.Run(name, func(t *testing.T) {
+			sourceRoot, sourceName, owner, admin := setupOwnerPermsShareTest(t)
+			settings.Config.Http.BaseURL = "/"
+			createListenerShare(t, sourceRoot, sourceName, owner.ID, func(s *share.Share) {
+				s.Title = "Private title"
+				edit(s)
+			})
+			private, public := newHandlers()
+			token := testSessionToken(t, admin, 0)
+			get := func(h http.Handler, path string) *httptest.ResponseRecorder {
+				r := httptest.NewRequest(http.MethodGet, path, http.NoBody)
+				r.AddCookie(&http.Cookie{Name: sessionCookieName, Value: token})
+				return serve(h, r)
+			}
+
+			files := "/public/api/resources?path=/&hash=" + publicListenerShareHash
+			if w := get(private, files); w.Code != http.StatusOK {
+				t.Errorf("private listener = %d, want 200: %s", w.Code, w.Body)
+			}
+			for _, path := range []string{
+				files,
+				"/public/api/share/info?hash=" + publicListenerShareHash,
+				"/public/share/" + publicListenerShareHash,
+			} {
+				if w := get(public, path); w.Code != http.StatusForbidden || strings.Contains(w.Body.String(), "Private title") {
+					t.Errorf("public listener %s = %d, want 403 without the title: %s", path, w.Code, w.Body)
+				}
+			}
+		})
 	}
 }
 
@@ -208,6 +221,7 @@ func TestShareInfoUsesPublicURLOnlyForAnonymousShares(t *testing.T) {
 		"anonymous":       {func(*share.Share) {}, "https://share.example.com/public/share/"},
 		"restricted":      {func(s *share.Share) { s.AllowedUsernames = []string{"bob"} }, "https://files.example.com/public/share/"},
 		"login necessary": {func(s *share.Share) { s.DisableAnonymous = true }, "https://files.example.com/public/share/"},
+		"per-user limit":  {func(s *share.Share) { s.PerUserDownloadLimit = true }, "https://files.example.com/public/share/"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			sourceRoot, sourceName, owner, _ := setupOwnerPermsShareTest(t)
