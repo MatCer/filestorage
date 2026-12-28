@@ -3578,6 +3578,52 @@
                 }
             }
         },
+        "/api/share/received": {
+            "get": {
+                "description": "Returns active shares of other users that list the current user in allowedUsernames.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Shares"
+                ],
+                "summary": "List shares addressed to the current user",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/web.ReceivedShare"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/share/recipients": {
+            "get": {
+                "description": "Returns the usernames of all other users. Requires share permission.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Shares"
+                ],
+                "summary": "List possible share recipients",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/tools/duplicate-finder": {
             "get": {
                 "description": "Finds duplicate files using multi-stage filtering: size → type → fuzzy filename → progressive checksums. Files must match on size, MIME type, and have 50%+ filename similarity before checksum verification. Large fuzzy groups (\u003e10 files) are skipped to avoid false positives. Checksums use 2-pass progressive verification (header → middle) for accuracy while minimizing disk I/O (~16KB read per file).",
@@ -6386,6 +6432,18 @@
                     "description": "port to listen on",
                     "type": "integer"
                 },
+                "publicListen": {
+                    "description": "address for publicPort to listen on (default: 0.0.0.0)",
+                    "type": "string"
+                },
+                "publicPort": {
+                    "description": "extra port that serves only public shares and never accepts a login, safe to expose through a tunnel (default: 0 = disabled)",
+                    "type": "integer"
+                },
+                "publicUrl": {
+                    "description": "external URL of publicPort, used in links of shares that anonymous visitors can open (eg. https://share.mydomain.com)",
+                    "type": "string"
+                },
                 "socket": {
                     "description": "socket to listen on - eg. /var/run/filebrowser.sock",
                     "type": "string"
@@ -8890,6 +8948,23 @@
                     "items": {
                         "$ref": "#/definitions/web.MoveCopyItem"
                     }
+                }
+            }
+        },
+        "web.ReceivedShare": {
+            "type": "object",
+            "properties": {
+                "hash": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "owner": {
+                    "type": "string"
+                },
+                "shareType": {
+                    "type": "string"
                 }
             }
         },

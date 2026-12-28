@@ -242,9 +242,15 @@
               type="text"
               :value="modelValue.allowedUsernames"
               :placeholder="$t('share.allowedUsernamesPlaceholder')"
+              :list="recipientListId"
+              autocomplete="off"
+              @focus.once="loadRecipients"
               :disabled="fieldDisabled('allowedUsernames')"
               @input="setField('allowedUsernames', $event.target.value)"
             />
+            <datalist :id="recipientListId">
+              <option v-for="value in recipientOptions" :key="value" :value="value" />
+            </datalist>
             <ProfileEnforceSwitch
               :visible="enforceable"
               :enforced="enforcedFlag('allowedUsernames')"
@@ -653,6 +659,9 @@
 </template>
 
 <script>
+import { useId } from "vue";
+import { shareApi } from "@/api/index.js";
+import { completeRecipients } from "@/utils/shareRecipients.ts";
 import { getters } from "@/store/index.ts";
 import { getObjectProperty } from "@/utils/object.js";
 import { globalVars } from "@/utils/constants.ts";
@@ -731,12 +740,20 @@ export default {
     "pick-favicon": () => true,
     changed: () => true,
   },
+  setup() {
+    return { recipientListId: useId() };
+  },
   data() {
     return {
       showMoreExpanded: this.advancedExpanded,
+      /** @type {string[]} */
+      usernames: [],
     };
   },
   computed: {
+    recipientOptions() {
+      return completeRecipients(this.modelValue.allowedUsernames, this.usernames);
+    },
     createAllowed() {
       return this.modelValue.allowCreate;
     },
@@ -789,6 +806,9 @@ export default {
     },
   },
   methods: {
+    async loadRecipients() {
+      this.usernames = await shareApi.recipients();
+    },
     setField(field, value) {
       this.$emit("update:modelValue", { ...this.modelValue, [field]: value });
       this.$emit("changed");

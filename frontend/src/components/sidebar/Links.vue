@@ -142,6 +142,7 @@
             </a>
           </template>
         </transition-group>
+        <SharedWithYou v-if="isLoggedIn" />
       </template>
       <!-- Navigation Mode -->
       <template v-else>
@@ -176,6 +177,7 @@ import { globalVars } from "@/utils/constants.ts";
 import { availableTools, hasToolAccess, toolIdFromPath } from "@/utils/toolAccess.js";
 import { showShareDownloadPrompt } from "@/utils/download.js";
 import ShareInfo from "@/components/files/ShareInfo.vue";
+import SharedWithYou from "@/components/sidebar/SharedWithYou.vue";
 import FileTree from '@/components/files/FileTree.vue';
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import { slideEnter, slideLeave } from "@/utils/transitions.ts";
@@ -183,6 +185,7 @@ import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 export default {
   name: "SidebarLinks",
   components: {
+    SharedWithYou,
     HelpTooltipIcon,
     ProgressBar,
     ShareInfo,
