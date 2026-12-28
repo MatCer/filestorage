@@ -142,7 +142,7 @@
             </a>
           </template>
         </transition-group>
-        <SharedWithYou v-if="isLoggedIn" />
+        <SharedWithYou v-if="isLoggedIn && !isShare" />
       </template>
       <!-- Navigation Mode -->
       <template v-else>

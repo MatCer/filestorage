@@ -50,8 +50,8 @@ jobs:
       - name: Smoke test the public port
         run: |
           docker create --name smoke filestorage:ci
-          docker cp smoke:/home/filebrowser/filebrowser ./filebrowser-ci
-          scripts/smoke-public-port.sh ./filebrowser-ci
+          docker cp smoke:/home/filebrowser ./smoke-app
+          scripts/smoke-public-port.sh ./smoke-app/filebrowser
       - uses: docker/bake-action@v7
         with:
           source: .

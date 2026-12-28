@@ -7,6 +7,7 @@ private=${PRIVATE_PORT:-18095} public=${PUBLIC_PORT:-18096}
 main=http://127.0.0.1:$private tunnel=http://127.0.0.1:$public
 failed=0
 
+if [ -d "$(dirname "$binary")/internal" ]; then ln -s "$(dirname "$binary")/internal" "$dir/internal"; fi
 mkdir -p "$dir/files/drop" "$dir/files/secret"
 echo "keep out" >"$dir/files/secret/private.txt"
 cat >"$dir/config.yaml" <<YAML
