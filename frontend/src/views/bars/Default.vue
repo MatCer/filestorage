@@ -8,6 +8,7 @@
       :disabled="isDisabledMultiAction"
       @action="multiAction"
     />
+    <span class="app-name">{{ appName }}</span>
     <div class="search-bar-container"
          v-if="showSearch && !isSearchActive" @click="openSearch" >
       <i class="material-symbols">search</i>
@@ -56,6 +57,7 @@ export default {
     };
   },
   computed: {
+    appName: () => globalVars.name,
     getTopTitle() {
       if (getters.isSettings()) {
         return this.$t("general.settings");

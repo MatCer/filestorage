@@ -6,7 +6,10 @@
       :class="{ 'add-padding': addPadding }"
       :style="moveWithSidebar"
     >
-      <Breadcrumbs v-if="showBreadcrumbs" />
+      <div v-if="showBreadcrumbs" class="shelf-bar">
+        <Breadcrumbs />
+        <NewButton />
+      </div>
       <ListingHeader v-if="showListingHeader" :hasDuration="hasDuration" />
       <DuplicateFinderActions
         v-if="showDuplicateFinderActions"
@@ -23,6 +26,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import Breadcrumbs from "@/components/files/Breadcrumbs.vue";
+import NewButton from "@/components/files/NewButton.vue";
 import ListingHeader from "@/components/files/ListingHeader.vue";
 import DuplicateFinderActions from "@/components/tools/DuplicateFinderActions.vue";
 import { getters, state } from "@/store/index.ts";
