@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	ldap "github.com/go-ldap/ldap/v3"
@@ -228,8 +230,22 @@ func ValidateLdapAuth() error {
 	return nil
 }
 
-// ValidateOidcAuth processes the OIDC callback and retrieves user identity
-func validateOidcAuth() error {
+var oidcMux sync.Mutex
+
+// ConnectedOidc returns the OIDC config with its provider discovered. Discovery is
+// repeated until it succeeds, so a provider that is down at startup only delays SSO.
+func ConnectedOidc() (OidcConfig, error) {
+	oidcMux.Lock()
+	defer oidcMux.Unlock()
+	if Config.Auth.Methods.OidcAuth.Provider == nil {
+		if err := connectOidc(); err != nil {
+			return OidcConfig{}, err
+		}
+	}
+	return Config.Auth.Methods.OidcAuth, nil
+}
+
+func connectOidc() error {
 	oidcCfg := &Config.Auth.Methods.OidcAuth // Use a pointer to modify the original config
 	applyAuthCommonDefaults(&oidcCfg.AuthCommon)
 	if oidcCfg.UserIdentifier == "" {
@@ -257,6 +273,7 @@ func validateOidcAuth() error {
 
 	// Create custom client with User-Agent header to bypass bot protection (like Cloudflare Bot Fight Mode)
 	customClient := &http.Client{
+		Timeout: 10 * time.Second,
 		Transport: &userAgentTransport{
 			base:      transport,
 			userAgent: fmt.Sprintf("FileBrowser Quantum - %s (OIDC Client)", version.Version),

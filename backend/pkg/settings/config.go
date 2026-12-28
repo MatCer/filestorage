@@ -619,11 +619,11 @@ func setupAuth(generate bool) {
 	}
 	if Config.Auth.Methods.OidcAuth.Enabled || generate {
 		Config.Auth.AuthMethods = append(Config.Auth.AuthMethods, "oidc")
-		err := validateOidcAuth()
-		if err != nil && !generate {
-			logger.Fatalf("Error validating OIDC auth: %v", err)
+		if _, err := ConnectedOidc(); err == nil {
+			logger.Info("OIDC Auth configured successfully")
+		} else if !generate {
+			logger.Errorf("OIDC provider is not reachable, will retry at the next SSO login: %v", err)
 		}
-		logger.Info("OIDC Auth configured successfully")
 		if !generate {
 			warnOidcProxyHeaders()
 		}
