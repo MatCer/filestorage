@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Sync folders between this computer and the file server, only when you run it.
+# Needs rclone 1.66 or newer. See docs/homelab.md.
+set -euo pipefail
+
+RCLONE=${RCLONE:-rclone}
+REMOTE=filestorage
+PAIRS=${XDG_CONFIG_HOME:-$HOME/.config}/files-sync/pairs
+
+usage() {
+  cat <<'USAGE'
+files-sync setup <server-url>        save the server address and an API token
+files-sync add <local> <remote>      pair two folders and merge them once
+files-sync                           sync every pair, both directions
+files-sync list                      show the pairs
+files-sync remove <local>            forget a pair, files stay
+files-sync get <remote> <local>      copy from the server once
+files-sync put <local> <remote>      copy to the server once
+
+A remote folder starts with the source name, for example "My files/Documents".
+USAGE
+}
+
+die() { echo "files-sync: $*" >&2; exit 1; }
+
+pairs() { [ ! -f "$PAIRS" ] || cat "$PAIRS"; }
+
+bisync() {
+  local folder=$1 remote=$2
+  shift 2
+  "$RCLONE" bisync "$folder" "$REMOTE:$remote" \
+    --compare size,modtime --modify-window 2s \
+    --conflict-resolve newer --conflict-loser num \
+    --create-empty-src-dirs --resilient --recover --max-lock 5m "$@"
+}
+
+setup() {
+  local url=${1:?server URL missing} token
+  read -rsp "API token (Settings > API Tokens): " token && echo >&2
+  [ -n "$token" ] || die "empty token"
+  # The owncloud flavour is the one that makes rclone keep modification times.
+  "$RCLONE" config create "$REMOTE" webdav url "${url%/}/dav" vendor owncloud user token \
+    pass "$(printf %s "$token" | "$RCLONE" obscure -)" --no-obscure >/dev/null
+  echo "Saved. Next: files-sync add ~/Documents \"My files/Documents\""
+}
+
+add() {
+  local folder remote=${2:?remote folder missing}
+  mkdir -p "${1:?local folder missing}"
+  folder=$(realpath "$1")
+  remote=${remote#/}
+  if pairs | cut -f1 | grep -Fxq -- "$folder"; then die "$folder is already paired"; fi
+  "$RCLONE" mkdir "$REMOTE:$remote"
+  bisync "$folder" "$remote" --resync --resync-mode newer
+  mkdir -p "$(dirname "$PAIRS")"
+  printf '%s\t%s\n' "$folder" "$remote" >>"$PAIRS"
+}
+
+remove() {
+  local folder rest
+  folder=$(realpath -m "${1:?local folder missing}")
+  rest=$(pairs | awk -F'\t' -v folder="$folder" '$1 != folder')
+  printf '%s' "${rest:+$rest$'\n'}" >"$PAIRS"
+}
+
+sync_all() {
+  local folder remote failed=0
+  [ -s "$PAIRS" ] || die "no pairs yet, run: files-sync add <local> <remote>"
+  while IFS=$'\t' read -r folder remote <&3; do
+    echo "== $folder <-> $remote"
+    bisync "$folder" "$remote" || failed=1
+  done 3<"$PAIRS"
+  return "$failed"
+}
+
+case ${1:-sync} in
+  sync) sync_all ;;
+  setup | add | remove) "$1" "${@:2}" ;;
+  list) pairs ;;
+  get) "$RCLONE" copy --progress "$REMOTE:${2:?remote folder missing}" "${3:?local folder missing}" ;;
+  put) "$RCLONE" copy --progress "${2:?local folder missing}" "$REMOTE:${3:?remote folder missing}" ;;
+  -h | --help | help) usage ;;
+  *) usage >&2; exit 2 ;;
+esac
