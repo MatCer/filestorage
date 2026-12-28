@@ -5,7 +5,7 @@ http:
   publicPort: 8081
   publicUrl: ${SHARE_URL}
   trustProxyHeaders: true
-  trustedProxies: ["${TRUSTED_PROXY}"]
+  trustedProxies: ["${PROXY_IP}", "${TUNNEL_IP}"]
 server:
   cacheDir: /data/cache
   cacheDirMaxSizeMB: 2048

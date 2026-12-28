@@ -41,6 +41,7 @@ If authentik is down, shares, WebDAV and the local `admin` keep working.
 ## Cloudflare tunnel
 
 Add a public hostname such as `share.example.com` with the service `http://<docker-host>:8086`.
+Set `TUNNEL_IP` in `.env` to the address cloudflared connects from.
 Do not add the main port, and do not put Cloudflare Access in front if strangers should get in.
 
 What makes that safe:
