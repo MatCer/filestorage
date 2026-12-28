@@ -205,7 +205,7 @@ const loading = computed(() => getters.isLoading());
 const containerStyles = computed(() => {
   // Dynamic padding-top: applied to the entire container (loading spinner + listing items)
   const isEmpty = numDirs.value + numFiles.value + numPinned.value === 0;
-  return { "padding-top": isEmpty ? "4.1em" : "6.6em" }; // the listing header only shows with items
+  return { "padding-top": isEmpty ? "4.1em" : "6.6em" };
 });
 const isListingView = () => getters.currentView() === "listingView";
 

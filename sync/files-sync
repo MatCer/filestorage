@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Sync folders between this computer and the file server, only when you run it.
 # Needs rclone 1.66 or newer. See docs/homelab.md.
 set -euo pipefail
 

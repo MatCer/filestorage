@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Starts a built server and checks over real HTTP what the public port exposes.
-# Usage: scripts/smoke-public-port.sh <path-to-binary>
 set -euo pipefail
 
 binary=$(realpath "${1:?usage: smoke-public-port.sh <path-to-binary>}")

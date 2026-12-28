@@ -1,5 +1,3 @@
-/* Look of this fork: a coloured top bar, a flat navigation column and flat list
-   rows. Loaded last, so upstream stylesheets stay untouched and merge cleanly. */
 :root {
   --blue: #00679e;
   --dark-blue: #005685;
@@ -17,7 +15,6 @@
   --blue: #2f8fc4;
 }
 
-/* Top bar */
 #app header.flexbar {
   background: var(--primaryColor);
   backdrop-filter: none;
@@ -53,7 +50,6 @@
   white-space: nowrap;
 }
 
-/* Balances .app-name so the search field stays centred */
 #app header.flexbar::after {
   content: "";
   flex: 1 1 0;
@@ -65,7 +61,6 @@
   order: 2;
 }
 
-/* Navigation: folders first, account and toggles at the bottom */
 #sidebar {
   padding: 0.5rem;
   padding-bottom: calc(var(--header-height) + 0.5rem);
@@ -113,7 +108,6 @@
   background: var(--row-selected);
 }
 
-/* Path, New button and column headers */
 #shelf .listing-item-header {
   background: none;
   border-width: 0 0 1px;
@@ -170,7 +164,6 @@
   opacity: 0.5;
 }
 
-/* List rows */
 .listing-items.list .listing-item,
 .listing-items.compact .listing-item,
 .listing-items.list .listing-item.zebra-row:not([aria-selected="true"]),
@@ -248,7 +241,6 @@
   color: var(--primaryColor);
 }
 
-/* Touch screens have no hover, so controls only fade where a pointer can reveal them. */
 @media (hover: hover) {
   .row-check[aria-checked="false"],
   .row-action {

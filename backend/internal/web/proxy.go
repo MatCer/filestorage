@@ -75,7 +75,7 @@ func shareURLParams(r *http.Request) (host, scheme string) {
 // requestPageFullURL builds the canonical page URL from the request (or http.externalUrl when set).
 func requestPageFullURL(r *http.Request) string {
 	root := settings.Config.Http.ExternalUrl
-	if isPublicListener(r) {
+	if isAnonymousOnly(r) {
 		root = settings.Config.Http.PublicUrl
 	}
 	if root != "" {

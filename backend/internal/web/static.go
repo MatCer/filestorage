@@ -292,7 +292,7 @@ func handleWithStaticData(w http.ResponseWriter, r *http.Request, d *requestCont
 	}
 
 	externalURL := settings.Config.Http.ExternalUrl
-	if isPublicListener(r) {
+	if isAnonymousOnly(r) {
 		externalURL = settings.Config.Http.PublicUrl
 	}
 

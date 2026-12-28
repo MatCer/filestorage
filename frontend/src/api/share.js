@@ -18,7 +18,6 @@ export async function list() {
   }
 }
 
-// Shares other users addressed to the current user
 /** @returns {Promise<{ hash: string, name: string, owner: string, shareType: string }[]>} */
 export async function received() {
   try {
@@ -29,7 +28,6 @@ export async function received() {
   }
 }
 
-// Usernames a share can be addressed to
 /** @returns {Promise<string[]>} */
 export async function recipients() {
   try {

@@ -521,8 +521,6 @@ func AuthenticateShareRequest(w http.ResponseWriter, r *http.Request, l share.Sh
 	return http.StatusOK, nil
 }
 
-// sharePasswordLockKey takes the username slot of the login lockout. "/" is not
-// valid in a username, so it cannot collide with an account.
 func sharePasswordLockKey(hash string) string {
 	return "share/" + hash
 }

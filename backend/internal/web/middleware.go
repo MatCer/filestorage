@@ -249,7 +249,7 @@ func withToolAccess(toolIDs ...users.ToolID) func(handleFunc) handleFunc {
 // extractUserFromExpiredToken attempts to extract user information from an expired token
 // This is used by withOrWithoutUserHelper to get user context even when tokens are expired
 func extractUserFromExpiredToken(r *http.Request, data *requestContext) *users.User {
-	if isPublicListener(r) {
+	if isAnonymousOnly(r) {
 		return nil
 	}
 	if settings.Config.Auth.Methods.NoAuth {
@@ -505,7 +505,7 @@ func LoginHelper(disableOtp bool, fn handleFunc) handleFunc {
 // Middleware to retrieve and authenticate user
 func withUserHelper(fn handleFunc) handleFunc {
 	return func(w http.ResponseWriter, r *http.Request, data *requestContext) (int, error) {
-		if isPublicListener(r) {
+		if isAnonymousOnly(r) {
 			return http.StatusUnauthorized, errors.ErrUnauthorized
 		}
 		if settings.Config.Auth.Methods.NoAuth {

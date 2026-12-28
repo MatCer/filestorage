@@ -11,7 +11,6 @@ import (
 	"github.com/gtsteffaniak/filebrowser/backend/internal/state"
 )
 
-// ReceivedShare is what a recipient may know about a share addressed to them.
 type ReceivedShare struct {
 	Hash      string `json:"hash"`
 	Name      string `json:"name"`
@@ -19,7 +18,6 @@ type ReceivedShare struct {
 	ShareType string `json:"shareType"`
 }
 
-// shareReceivedHandler lists active shares that name the current user as a recipient.
 // @Summary List shares addressed to the current user
 // @Description Returns active shares of other users that list the current user in allowedUsernames.
 // @Tags Shares
@@ -54,7 +52,6 @@ func shareReceivedHandler(w http.ResponseWriter, r *http.Request, d *Context) (i
 	return RenderJSON(w, r, received)
 }
 
-// shareRecipientsHandler lists usernames a share can be addressed to.
 // @Summary List possible share recipients
 // @Description Returns the usernames of all other users. Requires share permission.
 // @Tags Shares

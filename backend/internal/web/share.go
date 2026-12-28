@@ -705,7 +705,7 @@ func shareInfoHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, 
 	frontendShareInfo := shareInfo.FrontendShareInfo
 	host, scheme := shareURLParams(r)
 	frontendShareInfo.ShareURL = shareInfo.PublicURL(host, scheme, false)
-	if isPublicListener(r) {
+	if isAnonymousOnly(r) {
 		frontendShareInfo.DisableLoginOption = true
 	}
 	frontendShareInfo.BannerUrl = shareInfo.BannerURL()

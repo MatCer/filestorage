@@ -13,9 +13,7 @@ import (
 
 type publicListenerKey struct{}
 
-// isPublicListener reports whether the request arrived on http.publicPort. Such
-// requests are always anonymous, whatever credentials they carry.
-func isPublicListener(r *http.Request) bool {
+func isAnonymousOnly(r *http.Request) bool {
 	public, _ := r.Context().Value(publicListenerKey{}).(bool)
 	return public
 }
@@ -27,8 +25,6 @@ func newHandlers() (private, public http.Handler) {
 	return muxWithMiddleware(router), newPublicListenerHandler(publicRoutes)
 }
 
-// newPublicListenerHandler serves share pages, their API and static assets only,
-// so http.publicPort can face the internet while the main port stays private.
 func newPublicListenerHandler(publicRoutes *http.ServeMux) http.Handler {
 	base := settings.Config.Http.BaseURL
 	router := http.NewServeMux()
@@ -40,7 +36,6 @@ func newPublicListenerHandler(publicRoutes *http.ServeMux) http.Handler {
 	})
 }
 
-// startPublicListener returns nil when http.publicPort is not configured.
 func startPublicListener(handler http.Handler) *http.Server {
 	cfg := settings.Config.Http
 	if cfg.PublicPort == 0 {

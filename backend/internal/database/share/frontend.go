@@ -93,11 +93,13 @@ func PublicShareURL(host, scheme, hash string, isDirectDownload bool, hasPasswor
 	return shareURL(publicBaseURLPrefix(host, scheme), hash, isDirectDownload, hasPassword)
 }
 
-// PublicURL links to http.publicUrl when that listener can open the share. It
-// treats every visitor as anonymous, so shares that need a login keep the main URL.
+func (s *Share) OpensForAnonymous() bool {
+	return !s.DisableAnonymous && len(s.AllowedUsernames) == 0
+}
+
 func (s *Share) PublicURL(host, scheme string, isDirectDownload bool) string {
 	prefix := publicBaseURLPrefix(host, scheme)
-	if root := settings.Config.Http.PublicUrl; root != "" && !s.DisableAnonymous && len(s.AllowedUsernames) == 0 {
+	if root := settings.Config.Http.PublicUrl; root != "" && s.OpensForAnonymous() {
 		prefix = root + settings.Config.Http.BaseURL
 	}
 	return shareURL(prefix, PresentedHash(s), isDirectDownload, s.HasPassword())
