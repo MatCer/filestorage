@@ -88,7 +88,7 @@ plan=$(api GET users | nextcloud_php '
     if (isset($skip[$id])) { $note = "skipped"; }
     elseif (!$user["enabled"]) { $note = "disabled in Nextcloud"; }
     elseif (!is_dir($user["user_directory"] . "/files")) { $note = "has no files"; }
-    elseif (!empty($existing[$name]["permissions"]["admin"])) { $note = "$name is an administrator here, use --as $id=<name>"; }
+    elseif (isset($existing[$name]) && !in_array("/$name", array_column($existing[$name]["scopes"], "scope"))) { $note = "$name has no home folder here, use --as $id=<name>"; }
     elseif (preg_match("/^[0-9a-f]{64}$/", $name)) { $note = "generated SSO id of $user[display_name] $user[email], use --as $id=<authentik username>"; }
     elseif (!preg_match("/^[^\s\/\\\\\x00-\x1f][^\/\\\\\x00-\x1f]*$/u", $name) || str_contains($name, "..") || $name === "." || $name === "-" || strtolower($name) === "anonymous") { $note = "name not allowed here, use --as"; }
     elseif (isset($taken[$name])) { $note = "$name is used twice"; }

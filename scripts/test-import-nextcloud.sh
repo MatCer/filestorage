@@ -49,9 +49,14 @@ check "quota" 1 "$(grep -c '"limitBytes":5368709120' <<<"$account")"
 check "SSO account" 1 "$(grep -c '"loginMethod":"oidc"' <<<"$account")"
 
 echo "edited in the new app" >"$users/katka/note.txt"
-docker exec -u www-data $NEXTCLOUD sh -c 'echo late >/mnt/ncdata/katka/files/late.txt'
+docker exec -u www-data $NEXTCLOUD sh -c 'echo late | tee /mnt/ncdata/katka/files/late.txt >/mnt/ncdata/admin/files/late.txt'
+docker exec $FILES sh -ec 'p=$(printf %s "$ADMIN_PASSWORD" | od -An -v -tx1 | tr -d "\n" | sed "s/ /%/g")
+  t=$(curl -s -X POST "http://localhost/api/auth/login?username=admin" -H "X-Password: $p")
+  curl -sf -X PATCH http://localhost/api/users -H "Authorization: Bearer $t" -H "X-Password: $p" -H "Content-Type: application/json" \
+    -d "{\"which\":[\"permissions\"],\"data\":{\"username\":\"martin\",\"permissions\":{\"admin\":true,\"share\":true,\"api\":true}}}"' >/dev/null
 deploy/import-nextcloud --go --as admin=martin >/dev/null 2>&1
 check "second run adds new files" late "$(cat "$users/katka/late.txt")"
+check "second run updates an administrator with a home folder" late "$(cat "$users/martin/late.txt" 2>/dev/null)"
 check "second run keeps newer edits" "edited in the new app" "$(cat "$users/katka/note.txt")"
 check "second run adds the skipped user" j "$(cat "$users/jano/j.txt")"
 
