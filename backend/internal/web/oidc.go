@@ -418,11 +418,15 @@ func oidcOAuth2Config(r *http.Request, oidcCfg settings.OidcConfig) *oauth2.Conf
 // @Success 302 {string} string "Redirect to OIDC provider"
 // @Router /api/auth/oidc/login [get]
 func oidcLoginHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, error) {
-	oidcCfg := settings.Config.Auth.Methods.OidcAuth
-	if !oidcCfg.Enabled {
+	if !settings.Config.Auth.Methods.OidcAuth.Enabled {
 		return http.StatusForbidden, fmt.Errorf("oidc authentication is not enabled")
 	}
 
+	oidcCfg, err := settings.ConnectedOidc()
+	if err != nil {
+		logger.Errorf("OIDC login failed: %v", err)
+		return http.StatusServiceUnavailable, fmt.Errorf("the single sign-on provider is not reachable")
+	}
 	oauth2Config := oidcOAuth2Config(r, oidcCfg)
 
 	state, err := utils.RandomHex(oidcStateBytes)
@@ -460,12 +464,10 @@ func oidcLoginHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, 
 // @Router /api/auth/oidc/callback [get]
 func oidcCallbackHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, error) {
 	ctx := r.Context()
-	oidcCfg := settings.Config.Auth.Methods.OidcAuth
-	if oidcCfg.Provider == nil || oidcCfg.Verifier == nil {
-		// Ensure Provider and Verifier are initialized on application startup
-		// This check is good, keep it.
-		logger.Error("OIDC provider or verifier not initialized.")
-		return http.StatusInternalServerError, fmt.Errorf("OIDC provider or verifier not initialized")
+	oidcCfg, err := settings.ConnectedOidc()
+	if err != nil {
+		logger.Errorf("OIDC callback failed: %v", err)
+		return http.StatusServiceUnavailable, fmt.Errorf("the single sign-on provider is not reachable")
 	}
 	// If disableVerifyTLS is true, create a custom HTTP client
 	// and set it in the context for the OIDC provider.

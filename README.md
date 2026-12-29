@@ -1,3 +1,6 @@
+> **Fork for home use.** Adds a share-only port for tunnels, a "Shared with you" list, spreadsheet viewing and a Nextcloud-like look.
+> Setup with Docker, authentik, Cloudflare tunnel and sync: [docs/homelab.md](docs/homelab.md).
+
 <div align="center">
 
   [![Codacy Badge](https://app.codacy.com/project/badge/Grade/0b548794f2ac4871a0cf7aa9ecab049f)](https://app.codacy.com/gh/gtsteffaniak/filebrowser/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)

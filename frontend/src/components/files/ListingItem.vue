@@ -31,6 +31,17 @@
     @touchend.passive="cancelContext"
     @mouseup="cancelContext"
   >
+    <button
+      v-if="showRowControls"
+      type="button"
+      role="checkbox"
+      class="row-check"
+      :aria-checked="isSelected"
+      :aria-label="$t('general.select', { suffix: `: ${name}` })"
+      @click.stop.prevent="toggleSelected"
+    >
+      <i class="material-symbols" aria-hidden="true">{{ isSelected ? "check_box" : "check_box_outline_blank" }}</i>
+    </button>
     <div :class="{ 'gallery-div': galleryView }">
       <Icon
         :mimetype="type"
@@ -61,6 +72,25 @@
       <p v-if="isListMode || inlinePin" class="name">
         <span :title="nameTitle">{{ displayName }}</span>
         <i v-if="isPinned" class="material-symbols pinned-indicator">push_pin</i>
+        <button
+          v-if="showRowControls && canShare"
+          type="button"
+          class="row-action"
+          :aria-label="$t('general.share', { suffix: `: ${name}` })"
+          @click.stop.prevent="openShare"
+        >
+          <i class="material-symbols" aria-hidden="true">share</i>
+        </button>
+        <button
+          v-if="showRowControls"
+          type="button"
+          class="row-action"
+          aria-haspopup="menu"
+          :aria-label="`${$t('editor.md.moreOptions')}: ${name}`"
+          @click.stop.prevent="openRowMenu"
+        >
+          <i class="material-symbols" aria-hidden="true">more_horiz</i>
+        </button>
       </p>
       <!-- For other views pin is separate -->
       <p v-else class="name">
@@ -464,6 +494,12 @@ export default {
     showCreatedColumn() {
       return !this.showLimitedOptions && showCreationDateColumnValue.value;
     },
+    showRowControls() {
+      return isListModeValue.value && this.isClickable && this.updateGlobalState;
+    },
+    canShare() {
+      return !getters.isShare() && !!getters.globalPermissions().share;
+    },
     isListMode() {
       return isListModeValue.value;
     },
@@ -488,6 +524,26 @@ export default {
     }
   },
   methods: {
+    toggleSelected() {
+      if (this.isSelected) {
+        mutations.removeSelected(this.index);
+      } else {
+        mutations.addSelected(this.index);
+      }
+    },
+    selectOnly() {
+      mutations.resetSelected();
+      mutations.addSelected(this.index);
+    },
+    /** @param {MouseEvent} event */
+    openRowMenu(event) {
+      if (!this.isSelected) this.selectOnly();
+      this.onRightClick(event);
+    },
+    openShare() {
+      this.selectOnly();
+      mutations.showPrompt({ name: "share", props: { item: state.req.items[this.index] } });
+    },
     async observeViewport() {
       if (!this.hasPreview && getKindKey(this.type) !== "3d-model") return;
       await this.$nextTick();

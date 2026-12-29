@@ -37,7 +37,7 @@
       <!-- Empty state -->
       <template v-if="numDirs + numFiles + numPinned === 0">
         <h2 class="message font-size-large">
-          <i class="material-symbols-outlined">sentiment_dissatisfied</i>
+          <i class="material-symbols-outlined">folder_open</i>
           <span>{{ t("files.lonely") }}</span>
         </h2>
         <input
@@ -205,14 +205,7 @@ const loading = computed(() => getters.isLoading());
 const containerStyles = computed(() => {
   // Dynamic padding-top: applied to the entire container (loading spinner + listing items)
   const isEmpty = numDirs.value + numFiles.value + numPinned.value === 0;
-  const isRootPath = state.req.path === "/" || !state.req.path;
-  if (isEmpty) {
-    return { "padding-top": "4.1em" }; // Empty - no files or folders
-  } else if (isRootPath) {
-    return { "padding-top": "4.29em" }; // Root - no breadcrumbs showing
-  } else {
-    return { "padding-top": "7.51em" }; // Non-root - breadcrumbs + listing header
-  }
+  return { "padding-top": isEmpty ? "4.1em" : "6.6em" };
 });
 const isListingView = () => getters.currentView() === "listingView";
 

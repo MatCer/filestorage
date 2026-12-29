@@ -566,6 +566,7 @@ func setupUrls() {
 		Config.Http.BaseURL = "/" + baseurl + "/"
 	}
 	Config.Http.ExternalUrl = normalizeServiceRootURL(Config.Http.ExternalUrl, Config.Http.BaseURL)
+	Config.Http.PublicUrl = normalizeServiceRootURL(Config.Http.PublicUrl, Config.Http.BaseURL)
 	Config.Http.InternalUrl = normalizeServiceRootURL(Config.Http.InternalUrl, Config.Http.BaseURL)
 	Config.Integrations.OnlyOffice.Url = strings.Trim(Config.Integrations.OnlyOffice.Url, "/")
 	Config.Integrations.OnlyOffice.InternalUrl = strings.Trim(Config.Integrations.OnlyOffice.InternalUrl, "/")
@@ -618,11 +619,11 @@ func setupAuth(generate bool) {
 	}
 	if Config.Auth.Methods.OidcAuth.Enabled || generate {
 		Config.Auth.AuthMethods = append(Config.Auth.AuthMethods, "oidc")
-		err := validateOidcAuth()
-		if err != nil && !generate {
-			logger.Fatalf("Error validating OIDC auth: %v", err)
+		if _, err := ConnectedOidc(); err == nil {
+			logger.Info("OIDC Auth configured successfully")
+		} else if !generate {
+			logger.Errorf("OIDC provider is not reachable, will retry at the next SSO login: %v", err)
 		}
-		logger.Info("OIDC Auth configured successfully")
 		if !generate {
 			warnOidcProxyHeaders()
 		}

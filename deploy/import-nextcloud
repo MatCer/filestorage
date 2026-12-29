@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+NEXTCLOUD=${NEXTCLOUD:-nextcloud-aio-nextcloud}
+FILES=${FILES:-files}
+USERS_DIR=${USERS_DIR:-/files/users}
+RCLONE_IMAGE=rclone/rclone:1.71
+
+usage() {
+  cat <<'USAGE'
+Copies Nextcloud users and files into this server. Needs only Docker.
+
+./import-nextcloud                   show what would be imported
+./import-nextcloud --go              create the users and copy their files
+    --as <nextcloud>=<new>           import a user under another name (repeatable)
+    --skip <nextcloud>               leave a user out (repeatable)
+
+Run it again any time: only new and changed files are copied.
+Other container names: NEXTCLOUD=... FILES=... ./import-nextcloud
+USAGE
+}
+die() { echo "import-nextcloud: $*" >&2; exit 1; }
+
+go=0 rules=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    --go) go=1 ;;
+    --as) [[ ${2:-} == ?*=?* ]] || die "--as needs <nextcloud>=<new>"; rules+=("as:$2"); shift ;;
+    --skip) rules+=("skip:${2:?--skip needs a user}"); shift ;;
+    -h | --help) usage; exit ;;
+    *) usage >&2; exit 2 ;;
+  esac
+  shift
+done
+
+for container in "$NEXTCLOUD" "$FILES"; do
+  [ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" = true ] || die "container $container is not running"
+done
+
+TOKEN=$(docker exec "$FILES" sh -ec '
+  password=$(printf %s "$ADMIN_PASSWORD" | od -An -v -tx1 | tr -d "\n" | sed "s/ /%/g")
+  curl -sf -X POST "http://localhost/api/auth/login?username=admin" -H "X-Password: $password"') ||
+  die "cannot sign in to $FILES as admin, is ADMIN_PASSWORD in .env still valid?"
+export TOKEN
+
+api() {
+  docker exec -i -e TOKEN "$FILES" sh -ec '
+    password=$(printf %s "$ADMIN_PASSWORD" | od -An -v -tx1 | tr -d "\n" | sed "s/ /%/g")
+    [ "$1" = GET ] || set -- "$@" --data-binary @-
+    method=$1 path=$2; shift 2
+    body=$(curl -sS --fail-with-body -X "$method" "http://localhost/api/$path" -H "Authorization: Bearer $TOKEN" \
+      -H "X-Password: $password" -H "Content-Type: application/json" "$@") || { echo "$body" >&2; exit 1; }
+    printf %s "$body"' _ "$@"
+}
+
+nextcloud_php() { docker exec -i -u www-data -w /var/www/html "$NEXTCLOUD" php -r "$1" -- "${@:2}"; }
+
+plan=$(api GET users | nextcloud_php '
+  function occ($arguments) { return (string) shell_exec("php occ --no-warnings $arguments"); }
+  function bytes($quota) {
+    if (!preg_match("/^([\d.]+)\s*([KMGTP]?)i?B$/i", trim($quota), $m)) return 0;
+    return (int) ($m[1] * 1024 ** strpos(" KMGTP", strtoupper($m[2]) ?: " "));
+  }
+  if (preg_match("/enabled:\s*true/", occ("encryption:status"))) {
+    fwrite(STDERR, "Nextcloud encrypts files on the server, decrypt them first: occ encryption:decrypt-all\n");
+    exit(1);
+  }
+  $rename = $skip = [];
+  foreach (array_slice($argv, 1) as $rule) {
+    if (str_starts_with($rule, "skip:")) { $skip[substr($rule, 5)] = true; continue; }
+    [$old, $new] = explode("=", substr($rule, 3), 2);
+    $rename[$old] = $new;
+  }
+  $existing = array_column(json_decode(stream_get_contents(STDIN), true), null, "username");
+  $users = json_decode(occ("user:list --info --limit 100000 --output=json"), true);
+  if (!is_array($users) || !$users) { fwrite(STDERR, "Nextcloud returned no users\n"); exit(1); }
+  foreach (array_keys($rename + $skip) as $id) {
+    if (!isset($users[$id])) { fwrite(STDERR, "Nextcloud has no user $id\n"); exit(1); }
+  }
+  $default = trim(occ("config:app:get files default_quota"));
+  $taken = [];
+  foreach ($users as $id => $user) {
+    $id = (string) $id;
+    $name = $rename[$id] ?? $id;
+    $quota = bytes($user["quota"] === "default" ? $default : $user["quota"]);
+    $action = isset($existing[$name]) ? "update" : "create";
+    $note = "";
+    if (isset($skip[$id])) { $note = "skipped"; }
+    elseif (!$user["enabled"]) { $note = "disabled in Nextcloud"; }
+    elseif (!is_dir($user["user_directory"] . "/files")) { $note = "has no files"; }
+    elseif (!empty($existing[$name]["permissions"]["admin"])) { $note = "$name is an administrator here, use --as $id=<name>"; }
+    elseif (preg_match("/^[0-9a-f]{64}$/", $name)) { $note = "generated SSO id of $user[display_name] $user[email], use --as $id=<authentik username>"; }
+    elseif (!preg_match("/^[^\s\/\\\\\x00-\x1f][^\/\\\\\x00-\x1f]*$/u", $name) || str_contains($name, "..") || $name === "." || $name === "-" || strtolower($name) === "anonymous") { $note = "name not allowed here, use --as"; }
+    elseif (isset($taken[$name])) { $note = "$name is used twice"; }
+    if ($note !== "") $action = "skip"; else $taken[$name] = true;
+    echo implode("\x1f", [$action, $id, $name, $quota, $user["user_directory"], $note]), "\n";
+  }' "${rules[@]}") || die "could not read the users"
+
+printf '%-8s %-28s %-20s %-10s %-8s %s\n' ACTION NEXTCLOUD "NEW NAME" QUOTA FILES NOTE
+while IFS=$'\x1f' read -r action id name quota home note <&3; do
+  size=-
+  [ "$action" = skip ] || size=$(docker exec "$NEXTCLOUD" du -sh "$home/files" | cut -f1)
+  [ "$quota" = 0 ] && quota=none || quota=$((quota / 1048576))M
+  printf '%-8s %-28.28s %-20s %-10s %-8s %s\n' "$action" "$id" "$name" "$quota" "$size" "$note"
+done 3<<<"$plan"
+
+if [ "$go" = 0 ]; then
+  echo
+  echo "Nothing was changed. Run again with --go to import."
+  exit
+fi
+
+set_quota() {
+  api GET "users?username=$(printf %s "$1" | od -An -v -tx1 | tr -d '\n' | sed 's/ /%/g')" | nextcloud_php '
+    [, $name, $limit] = $argv;
+    $user = json_decode(stream_get_contents(STDIN), true);
+    foreach ($user["scopes"] as &$scope) {
+      if (basename($scope["scope"]) === $name) $scope["quota"] = ["limitBytes" => (int) $limit];
+    }
+    echo json_encode(["which" => ["scopes"], "data" => ["username" => $name, "scopes" => $user["scopes"]]]);' "$1" "$2" |
+    api PATCH users >/dev/null
+}
+
+owner=$(docker exec "$FILES" sh -c 'echo "$(id -u):$(id -g)"')
+helper() { docker run --rm --volumes-from "$NEXTCLOUD:ro" --volumes-from "$FILES" -u 0 "$@"; }
+
+failed=()
+while IFS=$'\x1f' read -r action id name quota home note <&3; do
+  [ "$action" != skip ] || continue
+  echo
+  echo "== $id -> $name"
+  if [ "$action" = create ]; then
+    nextcloud_php 'echo json_encode(["which" => [], "data" => ["username" => $argv[1], "loginMethod" => "oidc",
+      "permissions" => ["share" => true, "api" => true]]]);' "$name" </dev/null | api POST users >/dev/null ||
+      { failed+=("$id"); continue; }
+    [ "$quota" = 0 ] || set_quota "$name" "$quota" || failed+=("$id (quota)")
+  fi
+  helper "$RCLONE_IMAGE" copy --config "" "$home/files" "$USERS_DIR/$name" --update --create-empty-src-dirs \
+    --exclude '*.ocTransferId*.part' --stats 30s --stats-one-line --stats-log-level NOTICE ||
+    { failed+=("$id"); continue; }
+  helper --entrypoint chown "$RCLONE_IMAGE" -R "$owner" "$USERS_DIR/$name" 2>/dev/null || true
+  docker exec "$FILES" sh -c 'closed=$(find "$1" -type d ! -exec test -w {} \; -print) && [ -z "$closed" ]' _ "$USERS_DIR/$name" ||
+    { echo "The app cannot write to $USERS_DIR/$name, check PUID/PGID and the NAS mount." >&2; failed+=("$id"); }
+done 3<<<"$plan"
+
+echo
+if [ ${#failed[@]} -gt 0 ]; then die "not finished: ${failed[*]}. Fix the cause and run it again."; fi
+echo "Done."

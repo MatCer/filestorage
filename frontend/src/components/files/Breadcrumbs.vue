@@ -1,5 +1,5 @@
 <template>
-  <div v-if="items.length > 0" id="breadcrumbs">
+  <div id="breadcrumbs">
     <ul>
       <li>
         <router-link :to="base" :aria-label="t('general.home')" :title="t('general.home')"
@@ -10,6 +10,7 @@
           @drop.prevent="drop($event, homeLink)"
           @contextmenu.prevent.stop="openMenu($event, homeLink)">
           <i class="material-symbols">home</i>
+          <span v-if="!items.length" class="breadcrumb-text root-name">{{ rootName }}</span>
         </router-link>
       </li>
       <li class="item" v-for="(link, index) in items" :key="index">
@@ -62,6 +63,8 @@ const base = computed(() =>
   getters.isShare() ? getters.sharePathBase() : `/files/${state.req.source}/`,
 );
 const isDroppable = computed(() => !!getters.sourcePermissions().modify);
+
+const rootName = computed(() => (getters.isShare() ? state.shareInfo?.title : state.req.source));
 
 const homeLink = computed<BreadcrumbLink>(() => ({
   name: t("general.home"),

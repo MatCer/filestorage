@@ -703,7 +703,11 @@ func shareInfoHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, 
 		return http.StatusNotFound, state.PublicShareLookupErr(err)
 	}
 	frontendShareInfo := shareInfo.FrontendShareInfo
-	frontendShareInfo.ShareURL = ShareURLFromRequest(r, share.PresentedHash(&shareInfo), false, shareInfo.HasPassword())
+	host, scheme := shareURLParams(r)
+	frontendShareInfo.ShareURL = shareInfo.PublicURL(host, scheme, false)
+	if isAnonymousOnly(r) {
+		frontendShareInfo.DisableLoginOption = true
+	}
 	frontendShareInfo.BannerUrl = shareInfo.BannerURL()
 	frontendShareInfo.FaviconUrl = shareInfo.FaviconURL()
 	filtered := make([]users.SidebarLink, 0, len(frontendShareInfo.SidebarLinks))

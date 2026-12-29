@@ -546,6 +546,17 @@ definitions:
       port:
         description: port to listen on
         type: integer
+      publicListen:
+        description: 'address for publicPort to listen on (default: 0.0.0.0)'
+        type: string
+      publicPort:
+        description: 'extra port that serves only public shares and never accepts
+          a login, safe to expose through a tunnel (default: 0 = disabled)'
+        type: integer
+      publicUrl:
+        description: external URL of publicPort, used in links of shares that anonymous
+          visitors can open (eg. https://share.mydomain.com)
+        type: string
       socket:
         description: socket to listen on - eg. /var/run/filebrowser.sock
         type: string
@@ -2376,6 +2387,17 @@ definitions:
         items:
           $ref: '#/definitions/web.MoveCopyItem'
         type: array
+    type: object
+  web.ReceivedShare:
+    properties:
+      hash:
+        type: string
+      name:
+        type: string
+      owner:
+        type: string
+      shareType:
+        type: string
     type: object
   web.archiveCreateRequest:
     properties:
@@ -5075,6 +5097,37 @@ paths:
               type: string
             type: object
       summary: List share links
+      tags:
+      - Shares
+  /api/share/received:
+    get:
+      description: Returns active shares of other users that list the current user
+        in allowedUsernames.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/web.ReceivedShare'
+            type: array
+      summary: List shares addressed to the current user
+      tags:
+      - Shares
+  /api/share/recipients:
+    get:
+      description: Returns the usernames of all other users. Requires share permission.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              type: string
+            type: array
+      summary: List possible share recipients
       tags:
       - Shares
   /api/tools/duplicate-finder:

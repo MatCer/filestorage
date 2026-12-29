@@ -18,6 +18,26 @@ export async function list() {
   }
 }
 
+/** @returns {Promise<{ hash: string, name: string, owner: string, shareType: string }[]>} */
+export async function received() {
+  try {
+    return await fetchJSON(getApiPath("share/received"));
+  } catch (/** @type {any} */ err) {
+    notify.showError(err.message || "Error listing shares");
+    return [];
+  }
+}
+
+/** @returns {Promise<string[]>} */
+export async function recipients() {
+  try {
+    return await fetchJSON(getApiPath("share/recipients"));
+  } catch (/** @type {any} */ err) {
+    notify.showError(err.message || "Error listing users");
+    return [];
+  }
+}
+
 // Get share information
 /**
  * @param {string} path

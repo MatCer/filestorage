@@ -78,16 +78,12 @@ func StartHttp(ctx context.Context, deps Deps, shutdownComplete chan struct{}) {
 	initRuntime(deps, fs)
 	runWopiDiscoveryRefresher(ctx)
 
-	router := http.NewServeMux()
-	api := http.NewServeMux()
-	publicRoutes := http.NewServeMux()
-	publicApi := http.NewServeMux()
-
-	configureHTTPRouter(router, api, publicRoutes, publicApi)
+	privateHandler, publicHandler := newHandlers()
+	publicSrv := startPublicListener(publicHandler)
 
 	srv := &http.Server{
 		Addr:        settings.HTTPListenAddr(settings.Config.Http.ListenAddress, settings.Config.Http.Port),
-		Handler:     muxWithMiddleware(router),
+		Handler:     privateHandler,
 		ConnContext: settings.AttachConnContext,
 	}
 	listenAddress := settings.Config.Http.ListenAddress
@@ -177,6 +173,11 @@ func StartHttp(ctx context.Context, deps Deps, shutdownComplete chan struct{}) {
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	if publicSrv != nil {
+		if err := publicSrv.Shutdown(shutdownCtx); err != nil {
+			logger.Errorf("Public share listener forced to shut down: %v", err)
+		}
+	}
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		logger.Errorf("HTTP server forced to shut down: %v", err)
 	} else {

@@ -2,17 +2,20 @@
   <div class="viewer-background">
     <div v-if="loading" class="status-text">{{ t('general.loading', { suffix: "..." }) }}</div>
     <div v-else-if="error" class="status-text error">{{ error }}</div>
+    <SheetTable v-else-if="sheets.length" :sheets="sheets" />
     <!-- biome-ignore lint/nursery/noVueVHtml: sanitized by sanitizeDocxHtml -->
     <div v-else class="docx-page" v-html="docxHtml"></div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { resourcesApi } from "@/api/index.js";
 import { ensureViewToken, refreshViewToken, requestViewIdentity } from "@/api/viewToken.js";
 import { state, mutations, getters } from "@/store/index.ts";
+import SheetTable from "@/components/files/SheetTable.vue";
 import { sanitizeDocxHtml } from "@/utils/docxPreview.ts";
+import { isSpreadsheet, parseSpreadsheet, type Sheet } from "@/utils/spreadsheet.ts";
 import { removeLastDir } from "@/utils/url.js";
 import { useI18n } from "@/i18n/index.ts";
 
@@ -21,6 +24,7 @@ const { t } = useI18n();
 defineOptions({ name: "docViewer" });
 
 const docxHtml = ref("");
+const sheets = shallowRef<Sheet[]>([]);
 const loading = ref(false);
 const error = ref("");
 
@@ -76,9 +80,9 @@ async function loadFile() {
   const seq = ++loadSeq;
   try {
     const filename = state.req.name;
-    // Check if the filename is valid and ends with .docx
-    if (!filename?.toLowerCase().endsWith(".docx")) {
-      error.value = `This viewer only supports .docx files. Current file: "${
+    sheets.value = [];
+    if (!filename?.toLowerCase().endsWith(".docx") && !isSpreadsheet(filename ?? "")) {
+      error.value = `This viewer only supports .docx and spreadsheet files. Current file: "${
         filename || "Not available"
       }"`;
       docxHtml.value = ""; // Ensure view is cleared
@@ -168,6 +172,12 @@ async function loadFile() {
 
     if (arrayBuffer.byteLength === 0) {
       throw new Error("Downloaded file is empty (0 bytes).");
+    }
+
+    if (isSpreadsheet(filename ?? "")) {
+      const parsed = await parseSpreadsheet(arrayBuffer);
+      if (seq === loadSeq) sheets.value = parsed;
+      return;
     }
 
     const mammothModule = await import("mammoth");

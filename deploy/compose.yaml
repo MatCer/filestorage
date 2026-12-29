@@ -1,0 +1,36 @@
+# Dockge stack. Copy this folder, rename .env.example to .env and fill it in.
+services:
+  files:
+    image: ghcr.io/matcer/filestorage:${TAG:-latest}
+    container_name: files
+    restart: unless-stopped
+    user: ${PUID:-1000}:${PGID:-1000}
+    environment:
+      TZ: ${TZ:-Europe/Bratislava}
+      FILEBROWSER_CONFIG: /config/config.yaml
+      FILES_URL: ${FILES_URL:?}
+      SHARE_URL: ${SHARE_URL:?}
+      PROXY_IP: ${PROXY_IP:?}
+      TUNNEL_IP: ${TUNNEL_IP:?}
+      OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:?}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      FILEBROWSER_OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?}
+      FILEBROWSER_OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?}
+    volumes:
+      - ./config.yaml:/config/config.yaml:ro
+      - ./data:/data
+      - ${FILES_PATH:?}:/files
+    ports:
+      - ${PRIVATE_BIND:-127.0.0.1:8085}:80 # reverse proxy, VPN and LAN only
+      - ${PUBLIC_BIND:-8086}:8081 # Cloudflare tunnel, public shares only
+    mem_limit: 1g
+
+# Mounting the NAS from Docker instead of the host: point the volume above at
+# "files:/files" and use one of these. Unprivileged LXC containers cannot do
+# this, there the mount belongs on the Proxmox host.
+#
+# volumes:
+#   files:
+#     driver_opts: { type: nfs, o: "addr=NAS_IP,nfsvers=4,rw,hard", device: ":/export/files" }
+#   files:
+#     driver_opts: { type: cifs, o: "username=USER,password=PASS,uid=1000,gid=1000,vers=3.0", device: "//NAS_IP/files" }

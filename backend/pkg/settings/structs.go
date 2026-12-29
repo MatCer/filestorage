@@ -33,6 +33,9 @@ type Http struct {
 	BaseURL                      string   `json:"baseURL"`                      // base URL for the server, the subpath that the server is running on.
 	ExternalUrl                  string   `json:"externalUrl"`                  // used by share links if set (eg. http://mydomain.com)
 	InternalUrl                  string   `json:"internalUrl"`                  // used by integrations if set, this is the base domain that an integration service will use to communicate with filebrowser (eg. http://localhost:8080)
+	PublicPort                   int      `json:"publicPort"`                   // extra port that serves only public shares and never accepts a login, safe to expose through a tunnel (default: 0 = disabled)
+	PublicListen                 string   `json:"publicListen"`                 // address for publicPort to listen on (default: 0.0.0.0)
+	PublicUrl                    string   `json:"publicUrl"`                    // external URL of publicPort, used in links of shares that anonymous visitors can open (eg. https://share.mydomain.com)
 	DisableWebDAV                bool     `json:"disableWebDAV"`                // disable webdav support (default: false)
 	TrustProxyHeaders            bool     `json:"trustProxyHeaders"`            // honor X-Forwarded-* and X-Real-IP from a reverse proxy (default: false)
 	TrustedProxies               []string `json:"trustedProxies"`               // IPs/CIDRs of trusted proxies; forwarded client headers are only honored when the socket peer matches one of these (default: empty = forwarded headers ignored)
